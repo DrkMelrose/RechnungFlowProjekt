@@ -26,4 +26,20 @@ public class EmployeeService {
     public Employee createEmployee(Employee employee){
         return employeeRepository.save(employee);
     }
+
+    public Employee updateEmployee(Long id, Employee updatedEmployee){
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(()->
+                        new RuntimeException("Employ with id" + id + " not found"));
+
+                employee.setName(updatedEmployee.getName());
+                employee.setPhone(updatedEmployee.getPhone());
+                employee.setEmail(updatedEmployee.getEmail());
+
+                return employeeRepository.save(employee);
+    }
+
+    public void deleteEmployee(Long id){
+        employeeRepository.deleteById(id);
+    }
 }

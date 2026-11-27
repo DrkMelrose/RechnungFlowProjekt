@@ -8,8 +8,8 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface WorkLogRepository extends JpaRepository<WorkLog, Long> {
-    List<WorkLog> findByObjectAndDateBetween(
-            CleaningObject object,
+    List<WorkLog> findByCleaningObjectAndDateBetween(
+            CleaningObject cleaningObject,
             LocalDate from,
             LocalDate to
     );

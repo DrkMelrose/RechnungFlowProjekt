@@ -1,4 +1,7 @@
 package com.rechnung_flow.RechnungFlowService.model.dto;
+import java.util.List;
 
-public class GenerateInvoiceRequest {
-}
+public record GenerateInvoiceRequest (
+    Long clientId,
+    List <Long> workLogIds
+){}

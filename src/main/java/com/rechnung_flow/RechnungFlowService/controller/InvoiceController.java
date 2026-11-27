@@ -1,7 +1,10 @@
 package com.rechnung_flow.RechnungFlowService.controller;
 
+
+import com.rechnung_flow.RechnungFlowService.model.dto.GenerateInvoiceRequest;
 import com.rechnung_flow.RechnungFlowService.model.enteties.Client;
 import com.rechnung_flow.RechnungFlowService.model.enteties.Invoice;
+import com.rechnung_flow.RechnungFlowService.service.InvoiceGeneratorService;
 import com.rechnung_flow.RechnungFlowService.service.InvoiceService;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,9 +15,12 @@ import java.util.List;
 @RequestMapping("/api/invoices")
 public class InvoiceController {
     private final InvoiceService invoiceService;
+    private final InvoiceGeneratorService invoiceGeneratorService;
 
-    public InvoiceController(InvoiceService invoiceService){
-        this.invoiceService = invoiceService;
+    public InvoiceController(InvoiceService invoiceService,
+                             InvoiceGeneratorService invoiceGeneratorService
+    ) {     this.invoiceService = invoiceService;
+            this.invoiceGeneratorService = invoiceGeneratorService;
     }
 
     @GetMapping
@@ -50,5 +56,15 @@ public class InvoiceController {
     @PostMapping("/{id}/cancel")
     public Invoice cancel(@PathVariable Long id){
         return invoiceService.cancelInvoice(id);
+    }
+
+    @PostMapping("/generate")
+    public Invoice generate(
+            @RequestBody GenerateInvoiceRequest request
+    ){
+        return invoiceGeneratorService.generateInvoice(
+                request.clientId(),
+                request.workLogIds()
+        );
     }
 }
