@@ -16,7 +16,8 @@ const getEmptyFormData = () => ({
     cleaningObjectId: "",
     workDate: getToday(),
     hours: "",
-    description: ""
+    description: "",
+    approved: false
 });
 
 export default function WorkLogsModal({
@@ -54,7 +55,10 @@ export default function WorkLogsModal({
                     workLog.hours?.toString() ?? "",
 
                 description:
-                    workLog.description ?? ""
+                    workLog.description ?? "",
+
+                approved:
+                    workLog.approved ?? false
             });
         } else {
             setFormData(getEmptyFormData());
@@ -64,11 +68,11 @@ export default function WorkLogsModal({
     }, [isOpen, workLog]);
 
     const handleChange = event => {
-        const { name, value } = event.target;
+        const { name, value, type, checked } = event.target;
 
         setFormData(previousFormData => ({
             ...previousFormData,
-            [name]: value
+            [name]: type === "checkbox" ? checked : value
         }));
     };
 
@@ -101,7 +105,8 @@ export default function WorkLogsModal({
             cleaningObjectId: Number(formData.cleaningObjectId),
             workDate: formData.workDate,
             hours: Number(formData.hours),
-            description: formData.description.trim()
+            description: formData.description.trim(),
+            approved: formData.approved
         };
 
         try {
@@ -327,6 +332,30 @@ export default function WorkLogsModal({
                             className="w-full resize-none rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
                         />
                     </div>
+
+                    {/* Approval Status */}
+                    {workLog && workLog.invoice == null && (
+                        <div className="rounded-xl border border-slate-200 p-4">
+                            <label className="flex items-center gap-3 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    id="approved"
+                                    name="approved"
+                                    checked={formData.approved}
+                                    onChange={handleChange}
+                                    className="h-4 w-4 accent-green-600"
+                                />
+
+                                <span className="text-sm font-medium text-slate-700">
+                Approve this work log
+            </span>
+                            </label>
+
+                            <p className="mt-2 text-xs text-slate-500">
+                                Approved work logs are ready for invoicing.
+                            </p>
+                        </div>
+                    )}
 
                     {/* Error */}
                     {error && (

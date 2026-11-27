@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, {useEffect, useState} from "react";
 import { invoices as initialInvoices} from "../data/mockData.js";
 import {
     Plus,
@@ -11,11 +11,31 @@ import {
     Clock,
 } from "lucide-react";
 
+const API_URL = "https://localhost:8189/api/invoices"
+
 export default function Invoices() {
-    const [invoices, setInvoices] = useState(initialInvoices);
+    const [invoices, setInvoices] = useState([]);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
     const [statusFilter, setStatusFilter] = useState("All");
+
+    const fetchInvoices = async () => {
+        try {
+            const response = await fetch(API_URL);
+
+            if (!response.ok){
+                throw new Error("Failed to fetch invoices");
+            }
+            const data = await response.json();
+            setInvoices(data);
+        } catch (error) {
+            console.error("Error loading invoices", error);
+        }
+    };
+
+    useEffect(()=> {
+        fetchInvoices();
+    }, []);
 
     const filteredInvoices = invoices.filter((invoice) => {
         const matchesSearch =

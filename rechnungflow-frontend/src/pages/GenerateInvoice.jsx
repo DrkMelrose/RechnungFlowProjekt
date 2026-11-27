@@ -1,27 +1,52 @@
-import React, { useState } from "react";
-import { clients, workLogs as initialWorkLogs} from "../data/mockData.js";
+import React, { useState, useEffect } from "react";
 import { FilePlus2, Search, CheckCircle, Clock } from "lucide-react";
 
 export default function GenerateInvoice() {
-    const [workLogs, setWorklogs] = useState(initialWorkLogs);
-    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isGenerating, setIsGenerating] = useState(false);
+    const [workLogs, setWorklogs] = useState([]);
     const [selectedClient, setSelectedClient] = useState("");
     const [searchTerm, setSearchTerm] = useState("");
+    const [clients, setClients] = useState([]);
 
-    const approvedLogs = workLogs.filter((log) => log.status === "Approved");
+
+    useEffect(() => {
+        const loadData = async () => {
+            try {
+                const [clientResponse, workLogsResponse] = await Promise.all([
+                    fetch("http://localhost:8189/api/clients"),
+                    fetch("http://localhost:8189/api/worklogs")
+                ]);
+                if (!clientResponse.ok || !workLogsResponse.ok) {
+                    throw new Error("Failed to fetch data");
+                }
+                const clientsData = await clientResponse.json();
+                const workLogsData = await workLogsResponse.json();
+
+                setClients(clientsData);
+                setWorklogs(workLogsData);
+            } catch (error) {
+                console.error("Error loading invoice data", error);
+            }
+        };
+        loadData();
+    }, []);
+
+    const approvedLogs = workLogs.filter((log) => log.approved === true);
 
     const filteredLogs = approvedLogs.filter((log) => {
-        const matchesClient = selectedClient === "" || log.client === selectedClient;
+        const matchesClient =
+            selectedClient === "" ||
+            log.cleaningObject.client.id === Number(selectedClient);
 
         const matchesSearch =
-            log.employee.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            log.object.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            log.client.toLowerCase().includes(searchTerm.toLowerCase());
+            log.employee.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            log.cleaningObject.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            log.cleaningObject.client.companyName.toLowerCase().includes(searchTerm.toLowerCase());
 
         return matchesClient && matchesSearch;
     });
 
-    const totalHours = filteredLogs.reduce((sum, log) => sum + log.hours, 0);
+    const totalHours = filteredLogs.reduce((sum, log) => sum + Number(log.hours), 0);
     const hourlyRate = 35;
     const estimatedAmount = totalHours * hourlyRate;
 
@@ -30,6 +55,42 @@ export default function GenerateInvoice() {
             style: "currency",
             currency: "EUR",
         }).format(value);
+
+    const handleGenerateInvoice = async () => {
+        if (!selectedClient || filteredLogs.length === 0 || isGenerating){
+            return;
+        }
+        setIsGenerating(true);
+
+        try{
+            const request = {
+                clientId: Number(selectedClient),
+                workLogsId: filteredLogs.map((log) => log.id)
+            };
+
+            const response = await fetch(
+                "https://localhost:8189/api/invoices/generate",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify(request),
+                }
+            );
+            if (!response.ok) {
+                throw new Error("Failed to generate invoice");
+            }
+
+            alert ("Invoice successfully generated!");
+        } catch (error) {
+            console.error("Error generating invoice", error);
+            alert("Failed to generate invoice");
+
+        } finally {
+            setIsGenerating(false);
+        }
+    };
 
     return (
         <div className="space-y-6">
@@ -44,16 +105,15 @@ export default function GenerateInvoice() {
                     </p>
                 </div>
 
-                <button onClick={()=> setIsModalOpen(true)} className="flex items-center justify-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-blue-700 transition">
+                <button
+                    onClick={handleGenerateInvoice}
+                    disabled={!selectedClient || filteredLogs.length === 0 || isGenerating}
+                    className="flex items-center justify-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-blue-700 transition">
                     <FilePlus2 size={16} />
-                    Generate Invoice
+                    {isGenerating ? "Generating..." : "Generate Invoice"}
                 </button>
-                {isModalOpen && (
-                    <WorkLogModal
-                        onClick={()=> setIsModalOpen(false)}
-                        onSave={handleSaveWorkLog}
-                    />
-                )}
+
+
             </div>
 
             {/* Filters */}
@@ -70,8 +130,8 @@ export default function GenerateInvoice() {
                     >
                         <option value="">All clients</option>
                         {clients.map((client) => (
-                            <option key={client.id} value={client.name}>
-                                {client.name}
+                            <option key={client.id} value={client.id}>
+                                {client.companyName}
                             </option>
                         ))}
                     </select>
@@ -141,15 +201,15 @@ export default function GenerateInvoice() {
                                 key={log.id}
                                 className="border-t border-slate-100 hover:bg-slate-50 transition"
                             >
-                                <td className="px-6 py-4 text-slate-600">{log.date}</td>
+                                <td className="px-6 py-4 text-slate-600">{log.workDate}</td>
 
                                 <td className="px-6 py-4 font-semibold text-slate-900">
-                                    {log.employee}
+                                    {log.employee.name}
                                 </td>
 
-                                <td className="px-6 py-4 text-slate-600">{log.object}</td>
+                                <td className="px-6 py-4 text-slate-600">{log.cleaningObject.name}</td>
 
-                                <td className="px-6 py-4 text-slate-600">{log.client}</td>
+                                <td className="px-6 py-4 text-slate-600">{log.cleaningObject.client.companyName}</td>
 
                                 <td className="px-6 py-4 font-semibold text-slate-900">
                                     {log.hours.toFixed(1)} h
@@ -185,10 +245,10 @@ export default function GenerateInvoice() {
 
                                 <div className="min-w-0 flex-1">
                                     <h3 className="font-semibold text-slate-900 truncate">
-                                        {log.object}
+                                        {log.cleaningObject.name}
                                     </h3>
                                     <p className="text-sm text-slate-500 truncate">
-                                        {log.employee}
+                                        {log.employee.name}
                                     </p>
                                 </div>
 
@@ -201,7 +261,7 @@ export default function GenerateInvoice() {
                             <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
                                 <div>
                                     <p className="text-slate-400">Date</p>
-                                    <p className="text-slate-700">{log.date}</p>
+                                    <p className="text-slate-700">{log.workDate}</p>
                                 </div>
 
                                 <div>
@@ -213,7 +273,7 @@ export default function GenerateInvoice() {
 
                                 <div className="col-span-2">
                                     <p className="text-slate-400">Client</p>
-                                    <p className="text-slate-700 truncate">{log.client}</p>
+                                    <p className="text-slate-700 truncate">{log.cleaningObject.client.companyName}</p>
                                 </div>
                             </div>
                         </div>

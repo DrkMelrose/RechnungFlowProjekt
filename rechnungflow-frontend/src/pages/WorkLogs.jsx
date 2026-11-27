@@ -11,6 +11,13 @@ import {
     FileCheck,
 } from "lucide-react";
 
+function  getWorkLogStatus(log){
+    if (log.invoice != null){
+        return "Invoiced";
+    }
+    return log.approved ? "Approved" : "Pending";
+}
+
 export default function WorkLogs() {
     const [searchTerm, setSearchTerm] = useState("");
     const [statusFilter, setStatusFilter] = useState("All");
@@ -35,14 +42,18 @@ export default function WorkLogs() {
             log.cleaningObject?.name ?? "";
 
         const clientName =
-            log.cleaningObject?.client?.name ?? "";
+            log.cleaningObject?.client?.companyName ?? "";
 
         const matchesSearch =
             employeeName.toLowerCase().includes(search) ||
             objectName.toLowerCase().includes(search) ||
             clientName.toLowerCase().includes(search);
 
-        return matchesSearch;
+        const matchesStatus =
+            statusFilter === "All" ||
+            getWorkLogStatus(log) === statusFilter;
+
+        return matchesSearch && matchesStatus;
     });
 
     const handleOpenEditModal = (workLog) => {
@@ -235,7 +246,6 @@ export default function WorkLogs() {
                         <option value="Pending">Pending</option>
                         <option value="Approved">Approved</option>
                         <option value="Invoiced">Invoiced</option>
-                        <option value="Rejected">Rejected</option>
                     </select>
 
                     <p className="text-sm text-slate-500">
@@ -275,15 +285,15 @@ export default function WorkLogs() {
                                     <p className="text-xs text-slate-500">Log #{log.id}</p>
                                 </td>
 
-                                <td className="px-6 py-4 text-slate-600">{log.cleaningObject?.name}</td>
-                                <td className="px-6 py-4 text-slate-600">{log.cleaningObject?.client?.name}</td>
+                                <td className="px-6 py-4 text-slate-600">{log.cleaningObject?.client?.companyName}</td>
+                                <td className="px-6 py-4 text-slate-600">{log.cleaningObject?.client?.companyName}</td>
 
                                 <td className="px-6 py-4 font-semibold text-slate-900">
                                     {Number(log.hours).toFixed(1)} h
                                 </td>
 
                                 <td className="px-6 py-4">
-                                    <StatusBadge status={log.status} />
+                                    <StatusBadge status={getWorkLogStatus(log)} />
                                 </td>
 
                                 <td className="px-6 py-4">
@@ -325,7 +335,7 @@ export default function WorkLogs() {
 
                                 <div className="min-w-0 flex-1">
                                     <h3 className="font-semibold text-slate-900 truncate">
-                                        {log.cleaningObject?.name}
+                                        {log.cleaningObject?.client?.companyName}
                                     </h3>
 
                                     <p className="text-sm text-slate-500 truncate">
@@ -333,7 +343,7 @@ export default function WorkLogs() {
                                     </p>
                                 </div>
 
-                                <StatusBadge status={log.status} />
+                                <StatusBadge status={getWorkLogStatus(log)} />
                             </div>
 
                             <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
@@ -351,7 +361,7 @@ export default function WorkLogs() {
 
                                 <div className="col-span-2">
                                     <p className="text-slate-400">Client</p>
-                                    <p className="text-slate-700 truncate">{log.cleaningObject?.client?.name}</p>
+                                    <p className="text-slate-700 truncate">{log.cleaningObject?.client?.companyName}</p>
                                 </div>
                             </div>
 
